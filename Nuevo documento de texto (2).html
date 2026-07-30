@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IA Lab — Descubre tu plan personalizado</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #0F0F0F;
+            color: #F0F0F0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 640px;
+        }
+
+        .card {
+            background-color: #1A1A1A;
+            border: 1px solid #2A2A2A;
+            border-radius: 16px;
+            padding: 48px 40px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .progress-bar-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background-color: #2A2A2A;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background-color: #5B8DEF;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .quiz-header {
+            margin-bottom: 32px;
+        }
+
+        .step-indicator {
+            font-size: 13px;
+            color: #888888;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 12px;
+            font-weight: 500;
+        }
+
+        .question-title {
+            font-size: 24px;
+            font-weight: 600;
+            color: #F0F0F0;
+            line-height: 1.3;
+        }
+
+        .answers {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .answer-btn {
+            background-color: #1A1A1A;
+            border: 1px solid #2A2A2A;
+            border-radius: 12px;
+            padding: 20px 24px;
+            color: #F0F0F0;
+            font-size: 16px;
+            font-weight: 500;
+            text-align: left;
+            cursor: pointer;
+            transition: background-color 0.2s ease, border-color 0.2s ease;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .answer-btn:hover {
+            background-color: #222222;
+            border-color: #3A3A3A;
+        }
+
+        .answer-btn.selected {
+            background-color: rgba(91, 141, 239, 0.1);
+            border-color: #5B8DEF;
+        }
+
+        .answer-btn .radio {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #888888;
+            border-radius: 50%;
+            flex-shrink: 0;
+            transition: border-color 0.2s ease, background-color 0.2s ease;
+            position: relative;
+        }
+
+        .answer-btn.selected .radio {
+            border-color: #5B8DEF;
+            background-color: #5B8DEF;
+        }
+
+        .answer-btn.selected .radio::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 8px;
+            height: 8px;
+            background-color: #F0F0F0;
+            border-radius: 50%;
+        }
+
+        .next-btn {
+            margin-top: 28px;
+            width: 100%;
+            padding: 16px 24px;
+            background-color: #5B8DEF;
+            color: #F0F0F0;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s ease, opacity 0.2s ease;
+            opacity: 0.4;
+            pointer-events: none;
+        }
+
+        .next-btn.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .next-btn.active:hover {
+            background-color: #4a7de0;
+        }
+
+        .screen {
+            opacity: 0;
+            display: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .screen.active {
+            opacity: 1;
+            display: block;
+        }
+
+        .result-badge {
+            display: inline-block;
+            background-color: rgba(91, 141, 239, 0.1);
+            color: #5B8DEF;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 16px;
+        }
+
+        .result-title {
+            font-size: 28px;
+            font-weight: 700;
+            color: #F0F0F0;
+            margin-bottom: 8px;
+            line-height: 1.2;
+        }
+
+        .result-subtitle {
+            font-size: 20px;
+            font-weight: 600;
+            color: #5B8DEF;
+            margin-bottom: 20px;
+        }
+
+        .result-description {
+            font-size: 16px;
+            color: #888888;
+            margin-bottom: 28px;
+            line-height: 1.7;
+        }
+
+        .included-list {
+            list-style: none;
+            margin-bottom: 32px;
+        }
+
+        .included-list li {
+            padding: 10px 0;
+            padding-left: 28px;
+            position: relative;
+            color: #CCCCCC;
+            font-size: 15px;
+            border-bottom: 1px solid #2A2A2A;
+        }
+
+        .included-list li:last-child {
+            border-bottom: none;
+        }
+
+        .included-list li::before {
+            content: '✓';
+            position: absolute;
+            left: 0;
+            color: #5B8DEF;
+            font-weight: 700;
+        }
+
+        .cta-btn {
+            display: block;
+            width: 100%;
+            padding: 18px 24px;
+            background-color: #5B8DEF;
+            color: #F0F0F0;
+            border: none;
+            border-radius: 12px;
+            font-size: 17px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+            text-align: center;
+            text-decoration: none;
+            margin-bottom: 16px;
+        }
+
+        .cta-btn:hover {
+            background-color: #4a7de0;
+        }
+
+        .other-variations {
+            text-align: center;
+            font-size: 14px;
+        }
+
+        .other-variations a {
+            color: #888888;
+            text-decoration: none;
+            transition: color 0.2s ease;
+            cursor: pointer;
+        }
+
+        .other-variations a:hover {
+            color: #5B8DEF;
+        }
+
+        .variations-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.8);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .variations-modal.active {
+            display: flex;
+        }
+
+        .modal-card {
+            background-color: #1A1A1A;
+            border: 1px solid #2A2A2A;
+            border-radius: 16px;
+            padding: 32px;
+            max-width: 500px;
+            width: 100%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #F0F0F0;
+        }
+
+        .variation-item {
+            padding: 16px;
+            border: 1px solid #2A2A2A;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: background-color 0.2s ease, border-color 0.2s ease;
+            text-decoration: none;
+            display: block;
+            color: inherit;
+        }
+
+        .variation-item:hover {
+            background-color: #222222;
+            border-color: #3A3A3A;
+        }
+
+        .variation-item-name {
+            font-weight: 600;
+            color: #F0F0F0;
+            margin-bottom: 4px;
+            font-size: 15px;
+        }
+
+        .variation-item-desc {
+            font-size: 13px;
+            color: #888888;
+        }
+
+        .modal-close {
+            margin-top: 16px;
+            width: 100%;
+            padding: 12px;
+            background-color: transparent;
+            border: 1px solid #2A2A2A;
+            color: #888888;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background-color 0.2s ease, color 0.2s ease;
+            font-size: 14px;
+        }
+
+        .modal-close:hover {
+            background-color: #222222;
+            color: #F0F0F0;
+        }
+
+        @media (max-width: 600px) {
+            .card {
+                padding: 32px 20px;
+            }
+
+            .question-title {
+                font-size: 20px;
+            }
+
+            .answer-btn {
+                padding: 16px 18px;
+                font-size: 15px;
+            }
+
+            .result-title {
+                font-size: 24px;
+            }
+
+            .result-subtitle {
+                font-size: 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <div class="progress-bar-container">
+                <div class="progress-bar-fill" id="progressBar"></div>
+            </div>
+
+            <!-- Q1 -->
+            <div class="screen active" id="screen-0">
+                <div class="quiz-header">
+                    <div class="step-indicator">Paso 1 de 4</div>
+                    <h2 class="question-title">¿Cuál es tu situación actual respecto a la productividad y la IA?</h2>
+                </div>
+                <div class="answers">
+                    <button class="answer-btn" onclick="selectAnswer(0, 0)">
+                        <span class="radio"></span>
+                        Quiero ahorrar tiempo en tareas repetitivas
+                    </button>
+                    <button class="answer-btn" onclick="selectAnswer(0, 1)">
+                        <span class="radio"></span>
+                        Busco mejorar mi productividad profesional
+                    </button>
+                    <button class="answer-btn" onclick="selectAnswer(0, 2)">
+                        <span class="radio"></span>
+                        Necesito organizar mejor mi día a día
+                    </button>
+                    <button class="answer-btn" onclick="selectAnswer(0, 3)">
+                        <span class="radio"></span>
+                        Quiero aprender IA de forma práctica
+                    </button>
+                </div>
+                <button class="next-btn" id="next-0" onclick="nextQuestion()">Continuar</button>
+            </div>
+
+            <!-- Q2 -->
+            <div class="screen" id="screen-1">
+                <div class="quiz-header">
+                    <div class="step-indicator">Paso 2 de 4</div>
+                    <h2 class="question-title">¿Cuál es tu mayor frustración o desafío hoy?</h2>
+                </div>
+                <div class="answers">
+                    <button class="answer-btn" onclick="selectAnswer(1, 0)">
+                        <span class="radio"></span>
+                        Pierdo horas en tareas manuales aburridas
+                    </button>
+                    <button class="answer-btn" onclick="selectAnswer(1, 1)">
+                        <span class="radio"></span>
+                        No sé por dónde empezar con la IA
+                    </button>
+                    <button class="answer-btn" onclick="selectAnswer(1, 2)">
+                        <span class="radio"></span>
+                        Mis herramientas actuales no son eficientes
+                    </button>
+                    <button class="answer-btn" onclick="selectAnswer(1, 3)">
+                        <span class="radio"></span>
+                        Me cuesta mantenerme organizado
+                    </button>
+                </div>
+                <button class="next-btn" id="next-1" onclick="nextQuestion()">Continuar</button>
+            </div>
+
+            <!-- Q3 -->
+            <div class="screen" id="screen-2">
+                <div class="quiz-header">
+                    <div class="step-indicator">Paso 3 de 4</div>
+                    <h2 class="question-title">¿En qué contexto usarías estos sistemas de IA?</h2>
+                </div>
+                <div class="answers">
+                    <button class="answer-btn" onclick="selectAnswer(2, 0)">
+                        <span class="radio"></span>
+                        Trabajo en una empresa u oficina
+                    </button>
+                    <button class="answer-btn" onclick="selectAnswer(2, 1)">
+                        <span class="radio"></span>
+                        Soy freelance o trabajo por cuenta propia
+                    </button>
+                    <button class="answer-btn" onclick="selectAnswer(2, 2)">
+                        <span class="radio"></span>
+                        Creo contenido o gestiono una marca
+                    </button>
+                    <button class="answer-btn" onclick="selectAnswer(2, 3)">
+                        <span class="radio"></span>
+                        Soy estudiante o aprendiz
+                    </button>
+                    <button class="answer-btn" onclick="selectAnswer(2, 4)">
+                        <span class="radio"></span>
+                        Uso la IA para mi vida personal y hogar
+                    </button>
+                </div>
+                <button class="next-btn" id="next-2" onclick="nextQuestion()">Continuar</button>
+            </div>
+
+            <!-- Q4 -->
+            <div class="screen" id="screen-3">
+                <div class="quiz-header">
+                    <div class="step-indicator">Paso 4 de 4</div>
+                    <h2 class="question-title">¿Qué tan listo estás para implementar estos cambios?</h2>
+                </div>
+                <div class="answers">
+                    <button class="answer-btn" onclick="selectAnswer(3, 0)">
+                        <span class="radio"></span>
+                        Quiero empezar hoy mismo
+                    </button>
+                    <button class="answer-btn" onclick="selectAnswer(3, 1)">
+                        <span class="radio"></span>
+                        Estoy listo para invertir en mi productividad
+                    </button>
+                    <button class="answer-btn" onclick="selectAnswer(3, 2)">
+                        <span class="radio"></span>
+                        Necesito una solución ya, no más teoría
+                    </button>
+                    <button class="answer-btn" onclick="selectAnswer(3, 3)">
+                        <span class="radio"></span>
+                        Busco resultados concretos, no promesas
+                    </button>
+                </div>
+                <button class="next-btn" id="next-3" onclick="showResult()">Ver mi plan personalizado</button>
+            </div>
+
+            <!-- Result -->
+            <div class="screen" id="screen-result">
+                <div class="result-badge">Recomendación personalizada</div>
+                <h1 class="result-title">Your Personalized IA Lab Plan</h1>
+                <div class="result-subtitle" id="result-variation"></div>
+                <p class="result-description" id="result-description"></p>
+                <ul class="included-list" id="result-included"></ul>
+                <a class="cta-btn" id="result-cta" href="#" target="_blank">Obtener mi plan</a>
+                <div class="other-variations">
+                    <a onclick="openModal()">Ver otras variaciones de IA Lab</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <div class="variations-modal" id="modal" onclick="closeModalOutside(event)">
+        <div class="modal-card" onclick="event.stopPropagation()">
+            <h3 class="modal-title">Todas las variaciones de IA Lab</h3>
+            <a class="variation-item" href="https://go.hotmart.com/P106943344N" target="_blank">
+                <div class="variation-item-name">IA Lab: Oficina</div>
+                <div class="variation-item-desc">Para profesionales en entornos corporativos</div>
+            </a>
+            <a class="variation-item" href="https://go.hotmart.com/A106943481A" target="_blank">
+                <div class="variation-item-name">IA Lab: Freelance</div>
+                <div class="variation-item-desc">Para trabajadores independientes</div>
+            </a>
+            <a class="variation-item" href="https://go.hotmart.com/U106943510E" target="_blank">
+                <div class="variation-item-name">IA Lab: Creadores</div>
+                <div class="variation-item-desc">Para creadores de contenido y marcas personales</div>
+            </a>
+            <a class="variation-item" href="https://go.hotmart.com/T106943545R" target="_blank">
+                <div class="variation-item-name">IA Lab: Estudiantes</div>
+                <div class="variation-item-desc">Para estudiantes y aprendices</div>
+            </a>
+            <a class="variation-item" href="https://go.hotmart.com/A106943568V" target="_blank">
+                <div class="variation-item-name">IA Lab: Cotidiano</div>
+                <div class="variation-item-desc">Para la vida personal y el hogar</div>
+            </a>
+            <button class="modal-close" onclick="closeModal()">Cerrar</button>
+        </div>
+    </div>
+
+    <script>
+        const answers = [null, null, null, null];
+        let currentScreen = 0;
+
+        const q1Options = [
+            "Quiero ahorrar tiempo en tareas repetitivas",
+            "Busco mejorar mi productividad profesional",
+            "Necesito organizar mejor mi día a día",
+            "Quiero aprender IA de forma práctica"
+        ];
+
+        const q2Options = [
+            "Pierdo horas en tareas manuales aburridas",
+            "No sé por dónde empezar con la IA",
+            "Mis herramientas actuales no son eficientes",
+            "Me cuesta mantenerme organizado"
+        ];
+
+        const q4Options = [
+            "Quiero empezar hoy mismo",
+            "Estoy listo para invertir en mi productividad",
+            "Necesito una solución ya, no más teoría",
+            "Busco resultados concretos, no promesas"
+        ];
+
+        const variations = {
+            0: {
+                name: "IA Lab: Oficina",
+                url: "https://go.hotmart.com/P106943344N",
+                description: (q1, q2, q4) => {
+                    const painMap = {
+                        0: "pierdes horas en tareas manuales aburridas",
+                        1: "no sabes por dónde empezar con la IA",
+                        2: "tus herramientas actuales no son eficientes",
+                        3: "te cuesta mantenerte organizado"
+                    };
+                    const goalMap = {
+                        0: "ahorrar tiempo en tareas repetitivas",
+                        1: "mejorar tu productividad profesional",
+                        2: "organizar mejor tu día a día",
+                        3: "aprender IA de forma práctica"
+                    };
+                    return `Basado en tu perfil de oficina y el hecho de que ${painMap[q2]}, hemos seleccionado IA Lab: Oficina. Este sistema está diseñado específicamente para profesionales que trabajan en entornos corporativos y necesitan automatizar reportes, emails y tareas administrativas sin complicaciones técnicas. Como dijiste que tu objetivo es ${goalMap[q1]} y que ${q4Options[q4]}, este plan te dará resultados desde el primer día.`;
+                },
+                included: [
+                    "Automatización de emails y calendarios con IA",
+                    "Plantillas de reportes y presentaciones inteligentes",
+                    "Flujos de trabajo para equipos y gestión de proyectos",
+                    "Guía de integración con herramientas de oficina (Excel, Word, Outlook)"
+                ]
+            },
+            1: {
+                name: "IA Lab: Freelance",
+                url: "https://go.hotmart.com/A106943481A",
+                description: (q1, q2, q4) => {
+                    const painMap = {
+                        0: "pierdes horas en tareas manuales aburridas",
+                        1: "no sabes por dónde empezar con la IA",
+                        2: "tus herramientas actuales no son eficientes",
+                        3: "te cuesta mantenerte organizado"
+                    };
+                    return `Como freelance que ${painMap[q2]}, IA Lab: Freelance te dará los sistemas exactos para automatizar clientes, facturación y entregables. No más perder tiempo en administración — enfócate en lo que realmente factura. Dado que buscas ${q1Options[q1].toLowerCase()} y que ${q4Options[q4]}, este plan está optimizado para tu ritmo de trabajo independiente.`;
+                },
+                included: [
+                    "Automatización de propuestas y contratos con clientes",
+                    "Sistema de gestión de proyectos freelance con IA",
+                    "Plantillas de comunicación y seguimiento automático",
+                    "Flujos para crear entregables más rápido con herramientas de IA"
+                ]
+            },
+            2: {
+                name: "IA Lab: Creadores",
+                url: "https://go.hotmart.com/U106943510E",
+                description: (q1, q2, q4) => {
+                    const painMap = {
+                        0: "pierdes horas en tareas manuales aburridas",
+                        1: "no sabes por dónde empezar con la IA",
+                        2: "tus herramientas actuales no son eficientes",
+                        3: "te cuesta mantenerte organizado"
+                    };
+                    return `Entendemos que como creador ${painMap[q2]}. IA Lab: Creadores está pensado para optimizar tu pipeline de contenido, desde la ideación hasta la publicación, usando sistemas de IA que mantienen tu voz y estilo. Como mencionaste que ${q1Options[q1].toLowerCase()} y que ${q4Options[q4]}, este plan te ayudará a escalar tu producción sin sacrificar calidad.`;
+                },
+                included: [
+                    "Sistema de ideación y planificación de contenido con IA",
+                    "Automatización de edición y publicación multiplataforma",
+                    "Plantillas de guiones, thumbnails y copy para redes",
+                    "Flujo de trabajo para monetización y colaboraciones"
+                ]
+            },
+            3: {
+                name: "IA Lab: Estudiantes",
+                url: "https://go.hotmart.com/T106943545R",
+                description: (q1, q2, q4) => {
+                    const painMap = {
+                        0: "pierdes horas en tareas manuales aburridas",
+                        1: "no sabes por dónde empezar con la IA",
+                        2: "tus herramientas actuales no son eficientes",
+                        3: "te cuesta mantenerte organizado"
+                    };
+                    return `Como estudiante que ${painMap[q2]}, IA Lab: Estudiantes te enseña a usar la IA como un verdadero superpoder académico. Desde resumir textos hasta organizar tu semestre completo. Dado que buscas ${q1Options[q1].toLowerCase()} y que ${q4Options[q4]}, este plan te convertirá en el estudiante más productivo de tu entorno.`;
+                },
+                included: [
+                    "Sistema de resumen y análisis de textos académicos",
+                    "Automatización de notas, citas y bibliografía",
+                    "Plantillas de estudio y preparación de exámenes con IA",
+                    "Flujos para organizar proyectos y tareas universitarias"
+                ]
+            },
+            4: {
+                name: "IA Lab: Cotidiano",
+                url: "https://go.hotmart.com/A106943568V",
+                description: (q1, q2, q4) => {
+                    const painMap = {
+                        0: "pierdes horas en tareas manuales aburridas",
+                        1: "no sabes por dónde empezar con la IA",
+                        2: "tus herramientas actuales no son eficientes",
+                        3: "te cuesta mantenerte organizado"
+                    };
+                    return `Para tu vida diaria donde ${painMap[q2]}, IA Lab: Cotidiano ofrece sistemas prácticos que automatizan tu hogar, finanzas personales, planificación de comidas y más. La IA al servicio de tu día a día. Como dijiste que ${q1Options[q1].toLowerCase()} y que ${q4Options[q4]}, este plan transformará tu rutina personal.`;
+                },
+                included: [
+                    "Automatización de finanzas personales y presupuestos",
+                    "Sistema de planificación de comidas y listas de compras",
+                    "Flujos para organizar el hogar y tareas domésticas",
+                    "Plantillas de gestión de tiempo personal y hábitos"
+                ]
+            }
+        };
+
+        function updateProgress() {
+            const pct = ((currentScreen + 1) / 4) * 100;
+            document.getElementById('progressBar').style.width = pct + '%';
+        }
+
+        function selectAnswer(questionIndex, optionIndex) {
+            answers[questionIndex] = optionIndex;
+            const screen = document.getElementById('screen-' + questionIndex);
+            const buttons = screen.querySelectorAll('.answer-btn');
+            buttons.forEach((btn, idx) => {
+                if (idx === optionIndex) {
+                    btn.classList.add('selected');
+                } else {
+                    btn.classList.remove('selected');
+                }
+            });
+            const nextBtn = document.getElementById('next-' + questionIndex);
+            nextBtn.classList.add('active');
+        }
+
+        function nextQuestion() {
+            if (answers[currentScreen] === null) return;
+            const current = document.getElementById('screen-' + currentScreen);
+            current.classList.remove('active');
+            setTimeout(() => {
+                currentScreen++;
+                const next = document.getElementById('screen-' + currentScreen);
+                next.classList.add('active');
+                updateProgress();
+            }, 200);
+        }
+
+        function showResult() {
+            if (answers[3] === null) return;
+            const current = document.getElementById('screen-' + currentScreen);
+            current.classList.remove('active');
+            setTimeout(() => {
+                document.getElementById('progressBar').style.width = '100%';
+                const variationIdx = answers[2];
+                const variation = variations[variationIdx];
+                document.getElementById('result-variation').textContent = variation.name;
+                document.getElementById('result-description').textContent = variation.description(answers[0], answers[1], answers[3]);
+                const includedList = document.getElementById('result-included');
+                includedList.innerHTML = '';
+                variation.included.forEach(item => {
+                    const li = document.createElement('li');
+                    li.textContent = item;
+                    includedList.appendChild(li);
+                });
+                const cta = document.getElementById('result-cta');
+                cta.textContent = 'Obtener ' + variation.name;
+                cta.href = variation.url;
+                document.getElementById('screen-result').classList.add('active');
+            }, 200);
+        }
+
+        function openModal() {
+            document.getElementById('modal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.remove('active');
+        }
+
+        function closeModalOutside(e) {
+            if (e.target.id === 'modal') {
+                closeModal();
+            }
+        }
+
+        updateProgress();
+    </script>
+</body>
+</html>
